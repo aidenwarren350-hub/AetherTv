@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#060811">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="AetherTV">
+    <link id="pwa-manifest-link" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22AetherTV%20OS%22%2C%22short_name%22%3A%22AetherTV%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23060811%22%2C%22theme_color%22%3A%22%23060811%22%7D">
+    <title>AetherTV OS — 10-Foot Smart TV Experience</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        tv: {
+                            bg: '#060811',
+                            surface: '#0e1324',
+                            card: '#141b33',
+                            accent: '#3b82f6'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        html, body {
+            background-color: #060811;
+            color: #f8fafc;
+            font-family: 'Inter', system-ui, sans-serif;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .tv-focusable {
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .tv-focused {
+            transform: scale(1.05);
+            box-shadow: 0 0 0 3px #60a5fa, 0 20px 40px -12px rgba(59, 130, 246, 0.55);
+            border-color: #93c5fd !important;
+            z-index: 20;
+        }
+        @keyframes kenBurns {
+            0% { transform: scale(1) translate3d(0, 0, 0); }
+            50% { transform: scale(1.08) translate3d(-1.5%, -1%, 0); }
+            100% { transform: scale(1) translate3d(0, 0, 0); }
+        }
+        .animate-ken-burns {
+            animation: kenBurns 24s ease-in-out infinite;
+        }
+        .glass-panel {
+            background: rgba(14, 19, 36, 0.76);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-tv-bg text-slate-100 relative">
+
+    <!-- Ambient Dynamic Backdrop -->
+    <div id="ambient-backdrop" class="fixed inset-0 pointer-events-none z-0 transition-all duration-1000 opacity-35">
+        <div class="absolute -top-40 -left-40 w-[38rem] h-[38rem] rounded-full bg-blue-600/30 blur-[140px]"></div>
+        <div class="absolute top-1/3 right-0 w-[34rem] h-[34rem] rounded-full bg-indigo-500/25 blur-[140px]"></div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 glass-panel border-b border-white/10">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 sm:gap-6 min-w-0">
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-600/30">
+                        <i class="fa-solid fa-tv text-white text-sm"></i>
+                    </div>
+                    <span class="font-extrabold tracking-tight text-base sm:text-lg">Aether<span class="text-blue-400">TV</span></span>
+                </div>
+
+                <nav id="top-nav" class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
+                    <button data-row="0" data-col="0" data-tab="home" onclick="switchTab('home')" class="tv-focusable nav-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-950 cursor-pointer shrink-0">Home</button>
+                    <button data-row="0" data-col="1" data-tab="movies" onclick="switchTab('movies')" class="tv-focusable nav-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-300 hover:text-white cursor-pointer shrink-0">Movies</button>
+                    <button data-row="0" data-col="2" data-tab="shows" onclick="switchTab('shows')" class="tv-focusable nav-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-300 hover:text-white cursor-pointer shrink-0">Shows</button>
+                    <button data-row="0" data-col="3" data-tab="apps" onclick="switchTab('apps')" class="tv-focusable nav-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-300 hover:text-white cursor-pointer shrink-0">Apps</button>
+                    <button data-row="0" data-col="4" data-tab="live" onclick="switchTab('live')" class="tv-focusable nav-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-300 hover:text-white cursor-pointer shrink-0">Live TV</button>
+                    <button data-row="0" data-col="5" data-tab="settings" onclick="switchTab('settings')" class="tv-focusable nav-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-300 hover:text-white cursor-pointer shrink-0">Settings</button>
+                </nav>
+            </div>
+
+            <div class="flex items-center gap-3 sm:gap-5 shrink-0">
+                <button id="install-app-btn" onclick="installAetherTV()" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-600/90 hover:bg-blue-500 text-xs font-semibold text-white cursor-pointer">
+                    <i class="fa-solid fa-download"></i> Install App
+                </button>
+                <button onclick="openGithubBridgeModal()" class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-slate-200 cursor-pointer">
+                    <i class="fa-brands fa-github"></i> GitHub
+                </button>
+                <button onclick="toggleRemote()" class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-slate-200 cursor-pointer">
+                    <i class="fa-solid fa-remote-control"></i> Remote <span class="text-slate-400">(R)</span>
+                </button>
+                <div class="hidden md:flex items-center gap-2 text-xs text-slate-300 bg-white/5 px-3 py-1.5 rounded-full border border-white/10">
+                    <i class="fa-solid fa-cloud-sun text-amber-300"></i>
+                    <span>Wenatchee 42°F</span>
+                </div>
+                <div id="tv-clock" class="text-sm sm:text-base font-bold tabular-nums text-white">12:00 PM</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main id="tv-content" class="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-10 pb-28"></main>
+
+    <!-- Fullscreen Modal / Video Player -->
+    <div id="fullscreen-modal" class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-2xl overflow-y-auto"></div>
+
+    <!-- Floating Virtual Remote -->
+    <aside id="virtual-remote" class="fixed bottom-6 right-6 z-50 hidden w-56 rounded-3xl glass-panel border border-white/15 p-4 shadow-2xl">
+        <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Aether Remote</span>
+            <button onclick="toggleRemote()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mb-3">
+            <div></div>
+            <button onclick="moveFocus(-1, 0)" class="h-11 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-up"></i></button>
+            <div></div>
+            <button onclick="moveFocus(0, -1)" class="h-11 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-left"></i></button>
+            <button onclick="activateFocused()" class="h-11 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-extrabold cursor-pointer">OK</button>
+            <button onclick="moveFocus(0, 1)" class="h-11 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-right"></i></button>
+            <div></div>
+            <button onclick="moveFocus(1, 0)" class="h-11 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-down"></i></button>
+            <div></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-xs font-semibold">
+            <button onclick="closeFullscreenModal(); switchTab('home')" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer">Home</button>
+            <button onclick="closeFullscreenModal()" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer">Back</button>
+            <button onclick="adjustVolume(5)" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer">Vol +</button>
+        </div>
+    </aside>
+
+    <!-- Toast Notification -->
+    <div id="tv-toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-full bg-white text-slate-950 text-sm font-bold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <script>
+        const HERO_ITEMS = [
+            {
+                title: 'South Park',
+                badge: '4K • TV-MA • COMEDY CENTRAL / PARAMOUNT+',
+                desc: 'Follow Stan, Kyle, Cartman, and Kenny through the absurd, satirical misadventures of a snowy Colorado mountain town.',
+                isSouthPark: true,
+                gradient: 'from-sky-900/90 via-slate-900/80 to-tv-bg'
+            },
+            {
+                title: 'Orion: Beyond the Rim',
+                badge: '4K HDR10+ • DOLBY ATMOS • SCI-FI',
+                desc: 'An deep-space telemetry crew discovers an ancient signal echoing from the edge of a rogue nebula.',
+                image: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1800&q=80',
+                gradient: 'from-indigo-950/90 via-slate-900/75 to-tv-bg'
+            },
+            {
+                title: 'Cascadia Wild',
+                badge: '8K MASTER • NATURE DOCUMENTARY',
+                desc: 'Sweeping aerial cinematography across Pacific Northwest peaks, temperate rainforests, and midnight coasts.',
+                image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1800&q=80',
+                gradient: 'from-emerald-950/90 via-slate-900/75 to-tv-bg'
+            }
+        ];
+
+        const APPS = [
+            { name: 'Paramount+ / CC', color: 'from-blue-600 to-sky-500', icon: 'fa-masks-theater', isSouthPark: true },
+            { name: 'Netflix', color: 'from-red-600 to-rose-700', icon: 'fa-n' },
+            { name: 'YouTube', color: 'from-red-500 to-red-700', icon: 'fa-brands fa-youtube' },
+            { name: 'Prime Video', color: 'from-sky-500 to-blue-700', icon: 'fa-play' },
+            { name: 'Disney+', color: 'from-indigo-600 to-blue-800', icon: 'fa-sparkles' },
+            { name: 'Apple TV+', color: 'from-slate-700 to-slate-900', icon: 'fa-tv' },
+            { name: 'Spotify', color: 'from-emerald-500 to-green-700', icon: 'fa-music' },
+            { name: 'Settings', color: 'from-zinc-600 to-zinc-800', icon: 'fa-gear', openSettings: true }
+        ];
+
+        const CONTINUE_WATCHING = [
+            { title: 'South Park — S26 E4', sub: 'Deep Learning • 18m left', progress: 68, isSouthPark: true, thumb: null },
+            { title: 'Dune: Part Two', sub: '4K Dolby Vision • 42m left', progress: 54, thumb: 'https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?auto=format&fit=crop&w=900&q=80' },
+            { title: 'Severance', sub: 'S2 E3 • 12m left', progress: 81, thumb: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80' },
+            { title: 'Interstellar', sub: 'IMAX Enhanced • 1h 10m left', progress: 35, thumb: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=900&q=80' }
+        ];
+
+        const TRENDING_TITLES = [
+            { title: 'South Park: Bigger, Longer & Uncut', meta: 'Comedy • 1999', isSouthPark: true, thumb: null },
+            { title: 'Blade Runner 2049', meta: 'Sci-Fi • 4K HDR', thumb: 'https://images.unsplash.com/photo-1514539079130-25950c84af65?auto=format&fit=crop&w=900&q=80' },
+            { title: 'Cyberpunk Edgerunners', meta: 'Anime • Dolby Atmos', thumb: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=900&q=80' },
+            { title: 'Planet Earth III', meta: 'Docuseries • 4K', thumb: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=900&q=80' },
+            { title: 'Arrival', meta: 'Drama • 4K', thumb: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=80' }
+        ];
+
+        const SOUTH_PARK_EPISODES = {
+            'Season 26': [
+                { ep: 'E4', title: 'Deep Learning', len: '22m', desc: 'Stan uses an AI chatbot to write his texts for Wendy, sparking a schoolwide crisis.' },
+                { ep: 'E2', title: 'Worldwide Privacy Tour', len: '22m', desc: 'The prince and his wife arrive in South Park demanding privacy.' }
+            ],
+            'Classics': [
+                { ep: 'S10 E8', title: 'Make Love, Not Warcraft', len: '22m', desc: 'The boys grind endlessly in Azeroth to stop a griefing player.' },
+                { ep: 'S7 E9', title: 'Christian Rock Hard', len: '22m', desc: 'Cartman starts Faith +1 after losing a bet with Kyle.' },
+                { ep: 'S7 E11', title: 'Casa Bonita', len: '22m', desc: 'Cartman goes to extreme lengths to secure the fourth birthday invite.' },
+                { ep: 'S5 E4', title: 'Scott Tenorman Must Die', len: '22m', desc: 'Cartman plots elaborate revenge after being scammed out of $16.12.' }
+            ]
+        };
+
+        const LIVE_CHANNELS = [
+            { id: 'ch-101', num: '101', name: 'Comedy Central 4K', show: 'South Park Marathon: Cartman’s Greatest Hits', live: true, viewers: '148.9K', color: 'bg-amber-600', isSouthPark: true },
+            { id: 'ch-102', num: '102', name: 'Aether News 4K', show: 'Global Tech & Market Briefing', live: true, viewers: '42.8K', color: 'bg-blue-600' },
+            { id: 'ch-103', num: '103', name: 'Pacific Sports HD', show: 'Live: Seattle vs. Portland Championship', live: true, viewers: '118.4K', color: 'bg-emerald-600' },
+            { id: 'ch-104', num: '104', name: 'Lo-Fi Chill Radio TV', show: '24/7 Rainy Tokyo Beats & Visuals', live: true, viewers: '64.1K', color: 'bg-purple-600' },
+            { id: 'ch-105', num: '105', name: 'Pluto Live 4K', show: 'Custom HLS Live Stream', live: true, viewers: '89.2K', color: 'bg-cyan-600', streamUrl: 'https://jmp2.uk/plu-62bdb1c5e25122000798ac79.m3u8' }
+        ];
+
+        let state = {
+            activeTab: 'home',
+            heroIndex: 0,
+            selectedSPSeason: 'Season 26',
+            focusRow: 1,
+            focusCol: 0,
+            volume: 65,
+            modalOpen: false,
+            heroInterval: null,
+            spAnimationId: null,
+            hlsInstance: null,
+            deferredInstallPrompt: null,
+            settings: {
+                hdrMode: 'Dolby Vision IQ',
+                matchFrameRate: true,
+                dolbyAtmos: true,
+                githubRepo: 'iptv-org/iptv'
+            },
+            githubProject: {
+                full_name: 'iptv-org/iptv',
+                name: 'iptv',
+                owner: { login: 'iptv-org' },
+                stargazers_count: 'Public Playlist',
+                description: 'Collection of publicly available IPTV channels from all over the world.',
+                html_url: 'https://github.com/iptv-org/iptv',
+                has_pages: true,
+                pages_url: 'https://iptv-org.github.io/'
+            }
+        };
+
+        function southParkArtHTML(heightClass = 'h-full', label = 'SOUTH PARK • COLORADO') {
+            return `
+                <div class="relative w-full ${heightClass} bg-gradient-to-b from-sky-950 via-slate-900 to-slate-950 overflow-hidden flex items-end justify-center">
+                    <svg viewBox="0 0 1200 500" class="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice">
+                        <defs>
+                            <linearGradient id="snowGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#f8fafc"/>
+                                <stop offset="100%" stop-color="#cbd5e1"/>
+                            </linearGradient>
+                        </defs>
+                        <circle cx="980" cy="110" r="46" fill="#fef08a" opacity="0.9"/>
+                        <polygon points="0,420 260,150 520,420" fill="#1e293b"/>
+                        <polygon points="260,150 205,212 260,225 315,210" fill="#f8fafc"/>
+                        <polygon points="360,420 680,115 990,420" fill="#0f172a"/>
+                        <polygon points="680,115 612,188 680,202 745,186" fill="#f8fafc"/>
+                        <polygon points="790,420 1070,180 1200,330 1200,420" fill="#1e293b"/>
+                        <rect x="0" y="385" width="1200" height="120" fill="url(#snowGrad)"/>
+                        <!-- Bus Stop Sign -->
+                        <rect x="235" y="295" width="8" height="105" fill="#475569"/>
+                        <rect x="202" y="268" width="74" height="36" rx="6" fill="#f59e0b"/>
+                        <text x="239" y="291" text-anchor="middle" font-size="14" font-weight="900" fill="#0f172a">BUS</text>
+                        <!-- 4 Boys Silhouettes -->
+                        <g transform="translate(470, 342)">
+                            <circle cx="0" cy="0" r="22" fill="#fde68a"/><rect x="-20" y="18" width="40" height="34" rx="10" fill="#ef4444"/><rect x="-15" y="-22" width="30" height="12" rx="6" fill="#3b82f6"/>
+                        </g>
+                        <g transform="translate(530, 345)">
+                            <circle cx="0" cy="0" r="21" fill="#fde68a"/><rect x="-19" y="17" width="38" height="32" rx="10" fill="#ea580c"/><rect x="-21" y="-18" width="42" height="16" rx="7" fill="#15803d"/>
+                        </g>
+                        <g transform="translate(592, 340)">
+                            <circle cx="0" cy="0" r="24" fill="#fde68a"/><rect x="-23" y="20" width="46" height="36" rx="12" fill="#38bdf8"/><rect x="-18" y="-24" width="36" height="13" rx="6" fill="#facc15"/>
+                        </g>
+                        <g transform="translate(650, 346)">
+                            <circle cx="0" cy="0" r="20" fill="#fde68a"/><rect x="-18" y="17" width="36" height="31" rx="10" fill="#f97316"/><path d="M-20,2 Q0,-34 20,2 Z" fill="#ea580c"/>
+                        </g>
+                    </svg>
+                    <div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[11px] font-bold tracking-wider uppercase text-amber-300">
+                        ${label}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderContent() {
+            const container = document.getElementById('tv-content');
+            if (state.activeTab === 'home') {
+                const hero = HERO_ITEMS[state.heroIndex];
+                container.innerHTML = `
+                    <!-- Hero Banner -->
+                    <section class="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl min-h-[380px] sm:min-h-[470px] flex items-end">
+                        <div class="absolute inset-0">
+                            ${hero.isSouthPark
+                                ? southParkArtHTML('h-full', 'FEATURED • SOUTH PARK')
+                                : `<img src="${hero.image}" alt="${hero.title}" class="w-full h-full object-cover animate-ken-burns">`
+                            }
+                            <div class="absolute inset-0 bg-gradient-to-t ${hero.gradient}"></div>
+                        </div>
+
+                        <div class="relative z-10 p-6 sm:p-12 max-w-2xl space-y-4">
+                            <span class="inline-block px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-[11px] font-extrabold tracking-wider uppercase text-sky-200">${hero.badge}</span>
+                            <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-white">${hero.title}</h1>
+                            <p class="text-sm sm:text-base text-slate-200 leading-relaxed">${hero.desc}</p>
+                            <div class="flex flex-wrap items-center gap-3 pt-2">
+                                <button data-row="1" data-col="0" onclick="${hero.isSouthPark ? "openSouthParkPlayer('S26 E4 • Deep Learning')" : `openPlayer('${hero.title}', '${hero.badge}')`}" class="tv-focusable px-6 py-3 rounded-full bg-white text-slate-950 font-extrabold text-sm flex items-center gap-2 cursor-pointer">
+                                    <i class="fa-solid fa-play"></i> Watch Now
+                                </button>
+                                <button data-row="1" data-col="1" onclick="${hero.isSouthPark ? 'openSouthParkEpisodes()' : `switchTab('movies')`}" class="tv-focusable px-6 py-3 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-bold text-sm flex items-center gap-2 cursor-pointer">
+                                    <i class="fa-solid fa-list"></i> ${hero.isSouthPark ? 'Episodes' : 'Browse Catalog'}
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Apps Row -->
+                    <section class="space-y-4">
+                        <h2 class="text-lg sm:text-xl font-bold tracking-tight">Apps & Channels</h2>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-4">
+                            ${APPS.map((app, i) => `
+                                <button data-row="2" data-col="${i}" onclick="${app.openSettings ? "switchTab('settings')" : app.isSouthPark ? 'openSouthParkEpisodes()' : `openPlayer('${app.name}', 'App Launcher')`}" class="tv-focusable h-24 rounded-2xl bg-gradient-to-br ${app.color} p-4 flex flex-col items-center justify-center gap-2 border border-white/15 cursor-pointer">
+                                    <i class="fa-solid ${app.icon} text-2xl text-white"></i>
+                                    <span class="text-xs font-bold text-white text-center leading-tight">${app.name}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </section>
+
+                    <!-- Continue Watching -->
+                    <section class="space-y-4">
+                        <h2 class="text-lg sm:text-xl font-bold tracking-tight">Continue Watching</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            ${CONTINUE_WATCHING.map((item, i) => `
+                                <div data-row="3" data-col="${i}" onclick="${item.isSouthPark ? "openSouthParkPlayer('S26 E4 • Deep Learning')" : `openPlayer('${item.title}', '${item.sub}')`}" class="tv-focusable rounded-2xl bg-tv-card border border-white/10 overflow-hidden cursor-pointer">
+                                    <div class="h-36 relative">
+                                        ${item.isSouthPark
+                                            ? southParkArtHTML('h-full', 'SOUTH PARK')
+                                            : `<img src="${item.thumb}" alt="${item.title}" class="w-full h-full object-cover">`
+                                        }
+                                    </div>
+                                    <div class="p-4 space-y-2">
+                                        <div class="font-bold text-sm text-white truncate">${item.title}</div>
+                                        <div class="text-xs text-slate-400">${item.sub}</div>
+                                        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500" style="width:${item.progress}%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </section>
+
+                    <!-- Trending -->
+                    <section class="space-y-4">
+                        <h2 class="text-lg sm:text-xl font-bold tracking-tight">Trending 4K & Specials</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                            ${TRENDING_TITLES.map((item, i) => `
+                                <div data-row="4" data-col="${i}" onclick="${item.isSouthPark ? "openSouthParkPlayer('Movie • Bigger, Longer & Uncut')" : `openPlayer('${item.title}', '${item.meta}')`}" class="tv-focusable rounded-2xl bg-tv-card border border-white/10 overflow-hidden cursor-pointer">
+                                    <div class="h-40 relative">
+                                        ${item.isSouthPark
+                                            ? southParkArtHTML('h-full', 'COMEDY CENTRAL')
+                                            : `<img src="${item.thumb}" alt="${item.title}" class="w-full h-full object-cover">`
+                                        }
+                                    </div>
+                                    <div class="p-3.5">
+                                        <div class="font-bold text-sm text-white truncate">${item.title}</div>
+                                        <div class="text-xs text-slate-400 mt-0.5">${item.meta}</div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </section>
+                `;
+            } else if (state.activeTab === 'live') {
+                container.innerHTML = `
+                    <section class="space-y-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h1 class="text-3xl font-black">Live TV Guide</h1>
+                                <p class="text-sm text-slate-400">Includes your baked-in HLS stream on Channel 105.</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-rose-600/20 border border-rose-500/40 text-rose-300 text-xs font-bold uppercase">● Live</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            ${LIVE_CHANNELS.map((ch, idx) => `
+                                <div data-row="1" data-col="${idx}" onclick="${ch.isSouthPark ? "openSouthParkPlayer('CH 101 • Comedy Central Live Marathon')" : ch.streamUrl ? `openPlayer('CH ${ch.num} • ${ch.name}', 'LIVE BROADCAST: ${ch.show}', '${ch.streamUrl}')` : `openPlayer('CH ${ch.num} • ${ch.name}', 'LIVE BROADCAST: ${ch.show}')`}"
+                                     class="tv-focusable p-5 rounded-2xl bg-tv-card border border-white/10 flex items-center justify-between gap-4 cursor-pointer">
+                                    <div class="flex items-center gap-4 min-w-0">
+                                        <div class="w-14 h-14 rounded-2xl ${ch.color} flex items-center justify-center font-black text-lg text-white shrink-0">${ch.num}</div>
+                                        <div class="min-w-0">
+                                            <div class="font-bold text-white truncate">${ch.name}</div>
+                                            <div class="text-xs text-slate-300 truncate">${ch.show}</div>
+                                            <div class="text-[11px] text-slate-400 mt-1">${ch.viewers} watching${ch.streamUrl ? ' • HLS .m3u8' : ''}</div>
+                                        </div>
+                                    </div>
+                                    <span class="px-3.5 py-1.5 rounded-full bg-white/10 text-xs font-bold text-white shrink-0">Watch</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </section>
+                `;
+            } else if (state.activeTab === 'shows') {
+                container.innerHTML = `
+                    <section class="space-y-6">
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <h1 class="text-3xl font-black">Shows & South Park Hub</h1>
+                            <button onclick="openSouthParkEpisodes()" class="px-5 py-2.5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-sm cursor-pointer">
+                                Open Episode Guide
+                            </button>
+                        </div>
+                        <div class="rounded-3xl overflow-hidden border border-white/10 bg-tv-card grid grid-cols-1 lg:grid-cols-2">
+                            ${southParkArtHTML('min-h-[280px]', 'SOUTH PARK')}
+                            <div class="p-8 flex flex-col justify-center space-y-4">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Featured Series</span>
+                                <h2 class="text-3xl font-black">South Park</h2>
+                                <p class="text-sm text-slate-300 leading-relaxed">Jump straight into classic episodes or start the live Comedy Central 4K marathon.</p>
+                                <div class="flex gap-3">
+                                    <button onclick="openSouthParkPlayer('S26 E4 • Deep Learning')" class="px-5 py-2.5 rounded-full bg-white text-slate-950 font-bold text-sm cursor-pointer">Play S26 E4</button>
+                                    <button onclick="openSouthParkEpisodes()" class="px-5 py-2.5 rounded-full bg-white/10 text-white font-bold text-sm cursor-pointer">All Episodes</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                `;
+            } else if (state.activeTab === 'settings') {
+                container.innerHTML = `
+                    <section class="max-w-3xl space-y-6">
+                        <h1 class="text-3xl font-black">System Settings</h1>
+                        <div class="rounded-2xl bg-tv-card border border-white/10 divide-y divide-white/10">
+                            <div class="p-5 flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold">HDR Output Mode</div>
+                                    <div class="text-xs text-slate-400">Dynamic tone mapping for projectors & OLEDs</div>
+                                </div>
+                                <span class="px-3 py-1 rounded-full bg-blue-600/20 text-blue-300 text-xs font-bold">${state.settings.hdrMode}</span>
+                            </div>
+                            <div class="p-5 flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold">HLS Stream Engine</div>
+                                    <div class="text-xs text-slate-400">hls.js with native Safari/WebKit fallback</div>
+                                </div>
+                                <span class="px-3 py-1 rounded-full bg-emerald-600/20 text-emerald-300 text-xs font-bold">Enabled</span>
+                            </div>
+                            <div class="p-5 flex items-center justify-between gap-4">
+                                <div class="min-w-0">
+                                    <div class="font-bold">Connected GitHub Project</div>
+                                    <div class="text-xs text-slate-400 truncate">${state.githubProject ? `${state.githubProject.full_name} ★ ${state.githubProject.stargazers_count}` : (state.settings.githubRepo || 'None connected yet')}</div>
+                                </div>
+                                <button onclick="openGithubBridgeModal()" class="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold text-white shrink-0 cursor-pointer">
+                                    Connect Repo
+                                </button>
+                            </div>
+                            <div class="p-5 flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold">Master Volume</div>
+                                    <div class="text-xs text-slate-400">Adjust virtual TV output</div>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <button onclick="adjustVolume(-10)" class="px-3 py-1.5 rounded-lg bg-white/10 cursor-pointer">-</button>
+                                    <span class="font-mono text-sm w-12 text-center">${state.volume}%</span>
+                                    <button onclick="adjustVolume(10)" class="px-3 py-1.5 rounded-lg bg-white/10 cursor-pointer">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                `;
+            } else {
+                container.innerHTML = `
+                    <section class="space-y-6">
+                        <h1 class="text-3xl font-black capitalize">${state.activeTab}</h1>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            ${TRENDING_TITLES.map((item, i) => `
+                                <div data-row="1" data-col="${i}" onclick="openPlayer('${item.title}', '${item.meta}')" class="tv-focusable rounded-2xl bg-tv-card border border-white/10 overflow-hidden cursor-pointer">
+                                    <div class="h-40">
+                                        ${item.isSouthPark ? southParkArtHTML('h-full', 'SOUTH PARK') : `<img src="${item.thumb}" alt="${item.title}" class="w-full h-full object-cover">`}
+                                    </div>
+                                    <div class="p-4">
+                                        <div class="font-bold text-sm">${item.title}</div>
+                                        <div class="text-xs text-slate-400">${item.meta}</div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </section>
+                `;
+            }
+
+            document.querySelectorAll('.nav-pill').forEach(btn => {
+                const active = btn.dataset.tab === state.activeTab;
+                btn.className = `tv-focusable nav-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold cursor-pointer shrink-0 ${active ? 'bg-white text-slate-950' : 'text-slate-300 hover:text-white'}`;
+            });
+
+            applyFocus();
+        }
+
+        function openPlayer(title, subtitle, streamUrl = null) {
+            const modal = document.getElementById('fullscreen-modal');
+            state.modalOpen = true;
+            destroyHlsPlayer();
+
+            modal.innerHTML = `
+                <div class="relative w-full h-full flex flex-col justify-between overflow-hidden bg-black">
+                    ${streamUrl ? `
+                        <video id="live-hls-video" autoplay playsinline controls class="absolute inset-0 w-full h-full object-contain bg-black"></video>
+                    ` : `
+                        <img src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1800&q=80"
+                             class="absolute inset-0 w-full h-full object-cover opacity-65 animate-ken-burns">
+                    `}
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/70 pointer-events-none"></div>
+
+                    <div class="relative z-10 p-6 sm:p-10 flex items-center justify-between">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded ${streamUrl ? 'bg-rose-600' : 'bg-blue-600'} text-[10px] font-extrabold uppercase tracking-wider">${streamUrl ? 'LIVE HLS' : '4K HDR10+'}</span>
+                                <span class="px-2 py-0.5 rounded bg-white/15 text-[10px] font-bold uppercase">Dolby Atmos</span>
+                            </div>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">${title}</h2>
+                            <p class="text-sm text-slate-300">${subtitle}</p>
+                        </div>
+                        <button onclick="closeFullscreenModal()" class="px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-sm font-bold text-white flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-arrow-left"></i> Back
+                        </button>
+                    </div>
+
+                    ${streamUrl ? `
+                        <div class="relative z-10 p-6 sm:px-10 pb-8 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300 bg-black/60 backdrop-blur-md border-t border-white/10">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span id="hls-status" class="font-mono text-emerald-400 truncate">Connecting to HLS stream...</span>
+                                <span id="hls-url-preview" class="hidden md:inline font-mono text-[11px] text-slate-400 truncate max-w-md">${streamUrl}</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="retryHlsStream()" class="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold cursor-pointer">
+                                    <i class="fa-solid fa-rotate-right mr-1.5"></i> Retry
+                                </button>
+                                <button onclick="copyStreamUrl()" class="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold cursor-pointer">
+                                    <i class="fa-solid fa-copy mr-1.5"></i> Copy .m3u8
+                                </button>
+                                <button onclick="toggleVideoMute()" class="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold cursor-pointer">
+                                    <i class="fa-solid fa-volume-high mr-1.5"></i> Mute / Unmute
+                                </button>
+                            </div>
+                        </div>
+                        <div id="hls-error-card" class="hidden relative z-20 mx-auto my-auto max-w-xl rounded-3xl bg-slate-900/95 border border-rose-500/40 p-6 sm:p-8 text-center space-y-4 shadow-2xl">
+                            <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-300 flex items-center justify-center mx-auto text-xl">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                            </div>
+                            <h3 class="text-xl font-black text-white">HLS Stream Couldn’t Play in Browser</h3>
+                            <p id="hls-error-reason" class="text-sm text-slate-300 leading-relaxed">
+                                Third-party <code class="text-amber-300">.m3u8</code> links (especially Pluto/redirect URLs like <code class="text-slate-200">jmp2.uk</code>) frequently block browser CORS requests, expire, or require a native media player.
+                            </p>
+                            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                                <button onclick="retryHlsStream()" class="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm cursor-pointer">
+                                    Retry Stream
+                                </button>
+                                <button onclick="copyStreamUrl()" class="px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-sm cursor-pointer">
+                                    Copy URL for VLC
+                                </button>
+                                <button onclick="playFallbackTestStream()" class="px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm cursor-pointer">
+                                    Test Sample HLS
+                                </button>
+                            </div>
+                        </div>
+                    ` : `
+                        <div class="relative z-10 p-6 sm:p-10 space-y-4">
+                            <div class="w-full h-1.5 bg-white/20 rounded-full overflow-hidden">
+                                <div class="w-1/3 h-full bg-blue-500 rounded-full"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-xs text-slate-300 font-mono">
+                                <span>00:42:18</span>
+                                <span class="text-white font-sans font-semibold">Now Playing</span>
+                                <span>02:14:00</span>
+                            </div>
+                        </div>
+                    `}
+                </div>
+            `;
+            modal.classList.remove('hidden');
+
+            if (streamUrl) {
+                state.currentStreamUrl = streamUrl;
+                attachHlsStream(streamUrl);
+            }
+        }
+
+        function setHlsError(message) {
+            const statusEl = document.getElementById('hls-status');
+            const errorCard = document.getElementById('hls-error-card');
+            const errorReason = document.getElementById('hls-error-reason');
+            if (statusEl) {
+                statusEl.className = 'font-mono text-rose-400';
+                statusEl.textContent = 'Stream failed to load';
+            }
+            if (errorReason && message) {
+                errorReason.textContent = message;
+            }
+            if (errorCard) {
+                errorCard.classList.remove('hidden');
+            }
+        }
+
+        function retryHlsStream() {
+            if (!state.currentStreamUrl) return;
+            const errorCard = document.getElementById('hls-error-card');
+            if (errorCard) errorCard.classList.add('hidden');
+            const statusEl = document.getElementById('hls-status');
+            if (statusEl) {
+                statusEl.className = 'font-mono text-amber-300';
+                statusEl.textContent = 'Retrying HLS stream...';
+            }
+            attachHlsStream(state.currentStreamUrl);
+        }
+
+        function playFallbackTestStream() {
+            const sampleHls = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+            state.currentStreamUrl = sampleHls;
+            const preview = document.getElementById('hls-url-preview');
+            if (preview) preview.textContent = sampleHls;
+            const errorCard = document.getElementById('hls-error-card');
+            if (errorCard) errorCard.classList.add('hidden');
+            attachHlsStream(sampleHls);
+            showToast('Loaded Mux HLS Test Stream');
+        }
+
+        function copyStreamUrl() {
+            const url = state.currentStreamUrl || LIVE_CHANNELS.find(c => c.streamUrl)?.streamUrl || '';
+            if (!url) return;
+            const temp = document.createElement('textarea');
+            temp.value = url;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Copied .m3u8 URL to clipboard');
+            } catch (_) {
+                showToast('Unable to copy URL');
+            }
+            document.body.removeChild(temp);
+        }
+
+        function attachHlsStream(url) {
+            const video = document.getElementById('live-hls-video');
+            const statusEl = document.getElementById('hls-status');
+            if (!video) return;
+
+            destroyHlsPlayer();
+            video.volume = state.volume / 100;
+
+            let loadTimeout = setTimeout(() => {
+                if (video.readyState < 2) {
+                    setHlsError('Timed out waiting for HLS segments. The host may be blocking CORS, offline, or geo-restricted.');
+                }
+            }, 9000);
+
+            const clearTimer = () => {
+                if (loadTimeout) {
+                    clearTimeout(loadTimeout);
+                    loadTimeout = null;
+                }
+            };
+
+            video.onplaying = () => {
+                clearTimer();
+                const errorCard = document.getElementById('hls-error-card');
+                if (errorCard) errorCard.classList.add('hidden');
+                if (statusEl) {
+                    statusEl.className = 'font-mono text-emerald-400';
+                    statusEl.textContent = 'LIVE HLS Stream Active';
+                }
+            };
+
+            if (window.Hls && window.Hls.isSupported()) {
+                const hls = new window.Hls({
+                    enableWorker: true,
+                    manifestLoadingTimeOut: 8000,
+                    fragLoadingTimeOut: 10000
+                });
+                state.hlsInstance = hls;
+                hls.loadSource(url);
+                hls.attachMedia(video);
+                hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+                    video.play().catch(() => {
+                        video.muted = true;
+                        video.play().catch(() => {});
+                    });
+                });
+                hls.on(window.Hls.Events.ERROR, (_, data) => {
+                    if (data.fatal) {
+                        clearTimer();
+                        const detail = data.type === window.Hls.ErrorTypes.NETWORK_ERROR
+                            ? 'Network/CORS error loading the playlist or video segments.'
+                            : 'Media decoding error on this HLS stream.';
+                        setHlsError(`${detail} Open the link in VLC or test the sample HLS stream.`);
+                    }
+                });
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = url;
+                video.addEventListener('loadedmetadata', () => {
+                    video.play().catch(() => {});
+                }, { once: true });
+                video.addEventListener('error', () => {
+                    clearTimer();
+                    setHlsError('Safari/WebKit could not load this HLS stream (expired link, CORS, or geo-block).');
+                }, { once: true });
+            } else {
+                clearTimer();
+                setHlsError('This browser does not support HLS playback.');
+            }
+        }
+
+        function attachHlsStream(url) {
+            const video = document.getElementById('live-hls-video');
+            const statusEl = document.getElementById('hls-status');
+            if (!video) return;
+
+            video.volume = state.volume / 100;
+
+            if (window.Hls && window.Hls.isSupported()) {
+                const hls = new window.Hls({ enableWorker: true });
+                state.hlsInstance = hls;
+                hls.loadSource(url);
+                hls.attachMedia(video);
+                hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+                    video.play().catch(() => {
+                        video.muted = true;
+                        video.play().catch(() => {});
+                    });
+                    if (statusEl) statusEl.textContent = 'LIVE HLS Stream Active';
+                });
+                hls.on(window.Hls.Events.ERROR, (_, data) => {
+                    if (data.fatal && statusEl) {
+                        statusEl.className = 'font-mono text-rose-400';
+                        statusEl.textContent = 'Stream unavailable (CORS or offline)';
+                    }
+                });
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = url;
+                video.addEventListener('loadedmetadata', () => {
+                    video.play().catch(() => {});
+                    if (statusEl) statusEl.textContent = 'LIVE HLS Stream Active (Native)';
+                });
+            } else if (statusEl) {
+                statusEl.className = 'font-mono text-amber-400';
+                statusEl.textContent = 'HLS not supported in this browser';
+            }
+        }
+
+        function toggleVideoMute() {
+            const video = document.getElementById('live-hls-video');
+            if (!video) return;
+            video.muted = !video.muted;
+            showToast(video.muted ? 'Stream Muted' : 'Stream Unmuted');
+        }
+
+        function destroyHlsPlayer() {
+            if (state.hlsInstance) {
+                state.hlsInstance.destroy();
+                state.hlsInstance = null;
+            }
+        }
+
+        function openSouthParkPlayer(episodeLabel) {
+            const modal = document.getElementById('fullscreen-modal');
+            state.modalOpen = true;
+            destroyHlsPlayer();
+
+            modal.innerHTML = `
+                <div class="relative w-full h-full flex flex-col justify-between bg-slate-950">
+                    <div class="p-6 sm:p-10 flex items-center justify-between border-b border-white/10">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-black uppercase">South Park Hub</span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">${episodeLabel}</h2>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="openSouthParkEpisodes()" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">Episodes</button>
+                            <button onclick="closeFullscreenModal()" class="px-5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-sm font-bold cursor-pointer">Back</button>
+                        </div>
+                    </div>
+                    <div class="flex-1 flex items-center justify-center p-4 sm:p-10">
+                        <div class="w-full max-w-5xl rounded-3xl overflow-hidden border border-white/15 shadow-2xl">
+                            ${southParkArtHTML('h-[340px] sm:h-[460px]', 'SIMULATED 4K BROADCAST')}
+                        </div>
+                    </div>
+                    <div class="p-6 text-center text-xs text-slate-400">Tip: Press <span class="text-white font-semibold">Esc</span> to return to AetherTV OS.</div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function openSouthParkEpisodes() {
+            const modal = document.getElementById('fullscreen-modal');
+            state.modalOpen = true;
+            destroyHlsPlayer();
+
+            const seasons = Object.keys(SOUTH_PARK_EPISODES);
+            const activeSeason = SOUTH_PARK_EPISODES[state.selectedSPSeason] ? state.selectedSPSeason : seasons[0];
+            const episodes = SOUTH_PARK_EPISODES[activeSeason];
+
+            modal.innerHTML = `
+                <div class="max-w-5xl mx-auto p-6 sm:p-10 space-y-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-3xl font-black">South Park — Episode Guide</h2>
+                            <p class="text-sm text-slate-400">Select a season or episode to launch.</p>
+                        </div>
+                        <button onclick="closeFullscreenModal()" class="px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-sm font-bold cursor-pointer">Close</button>
+                    </div>
+                    <div class="flex gap-2">
+                        ${seasons.map(s => `
+                            <button onclick="state.selectedSPSeason='${s}'; openSouthParkEpisodes();" class="px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${s === activeSeason ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-white'}">${s}</button>
+                        `).join('')}
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${episodes.map(ep => `
+                            <div onclick="openSouthParkPlayer('${activeSeason} ${ep.ep} • ${ep.title}')" class="p-5 rounded-2xl bg-tv-card border border-white/10 hover:border-amber-400/60 cursor-pointer space-y-2">
+                                <div class="flex items-center justify-between text-xs text-amber-300 font-bold">
+                                    <span>${activeSeason} • ${ep.ep}</span>
+                                    <span>${ep.len}</span>
+                                </div>
+                                <div class="text-lg font-extrabold text-white">${ep.title}</div>
+                                <p class="text-xs text-slate-300 leading-relaxed">${ep.desc}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function closeFullscreenModal() {
+            const modal = document.getElementById('fullscreen-modal');
+            modal.classList.add('hidden');
+            state.modalOpen = false;
+            destroyHlsPlayer();
+            if (state.spAnimationId) {
+                cancelAnimationFrame(state.spAnimationId);
+                state.spAnimationId = null;
+            }
+            applyFocus();
+        }
+
+        function switchTab(tab) {
+            state.activeTab = tab;
+            state.focusRow = tab === 'home' ? 1 : 0;
+            state.focusCol = 0;
+            renderContent();
+        }
+
+        function applyFocus() {
+            document.querySelectorAll('.tv-focused').forEach(el => el.classList.remove('tv-focused'));
+            const target = document.querySelector(`[data-row="${state.focusRow}"][data-col="${state.focusCol}"]`) || document.querySelector('.tv-focusable');
+            if (target) {
+                target.classList.add('tv-focused');
+                state.focusRow = Number(target.dataset.row || 0);
+                state.focusCol = Number(target.dataset.col || 0);
+            }
+        }
+
+        function moveFocus(dRow, dCol) {
+            if (state.modalOpen) return;
+            const nextRow = Math.max(0, state.focusRow + dRow);
+            const rowItems = Array.from(document.querySelectorAll(`[data-row="${nextRow}"]`));
+            if (!rowItems.length) return;
+            state.focusRow = nextRow;
+            state.focusCol = Math.max(0, Math.min(rowItems.length - 1, state.focusCol + dCol));
+            applyFocus();
+            const active = document.querySelector('.tv-focused');
+            if (active) active.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function activateFocused() {
+            const active = document.querySelector('.tv-focused');
+            if (active) active.click();
+        }
+
+        function toggleRemote() {
+            document.getElementById('virtual-remote').classList.toggle('hidden');
+        }
+
+        function adjustVolume(delta) {
+            state.volume = Math.max(0, Math.min(100, state.volume + delta));
+            const video = document.getElementById('live-hls-video');
+            if (video) video.volume = state.volume / 100;
+            showToast(`Volume: ${state.volume}%`);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('tv-toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 2000);
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('tv-clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function initPwaManifest() {
+            const manifest = {
+                name: 'AetherTV OS',
+                short_name: 'AetherTV',
+                display: 'standalone',
+                start_url: './',
+                background_color: '#060811',
+                theme_color: '#060811',
+                icons: [
+                    {
+                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%232563eb'/%3E%3Crect x='34' y='52' width='124' height='84' rx='14' fill='none' stroke='white' stroke-width='12'/%3E%3Cline x1='74' y1='154' x2='118' y2='154' stroke='white' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E",
+                        sizes: '192x192',
+                        type: 'image/svg+xml'
+                    }
+                ]
+            };
+            const link = document.getElementById('pwa-manifest-link');
+            if (link && window.location.protocol !== 'file:') {
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                link.href = URL.createObjectURL(blob);
+            }
+        }
+
+        async function installAetherTV() {
+            if (state.deferredInstallPrompt) {
+                state.deferredInstallPrompt.prompt();
+                const choice = await state.deferredInstallPrompt.userChoice;
+                state.deferredInstallPrompt = null;
+                showToast(choice.outcome === 'accepted' ? 'Installing AetherTV...' : 'Install cancelled');
+                return;
+            }
+
+            openInstallGuideModal();
+        }
+
+        function openInstallGuideModal() {
+            const modal = document.getElementById('fullscreen-modal');
+            state.modalOpen = true;
+            destroyHlsPlayer();
+
+            const isFile = window.location.protocol === 'file:';
+            const fileUrl = window.location.href;
+            const winCmd = `msedge --app="${fileUrl}"`;
+            const macCmd = `open -na "Google Chrome" --args --app="${fileUrl}"`;
+
+            modal.innerHTML = `
+                <div class="max-w-2xl mx-auto my-10 p-6 sm:p-8 rounded-3xl bg-slate-900 border border-white/15 space-y-6 shadow-2xl">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded bg-blue-600 text-[10px] font-black uppercase">Standalone App Setup</span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">Install AetherTV OS</h2>
+                            <p class="text-sm text-slate-300 mt-1">
+                                ${isFile
+                                    ? 'Because you opened this from a USB/local file (<code>file://</code>), Chrome/Edge hides the automatic install prompt.'
+                                    : 'Your browser hasn’t fired the automatic install prompt yet (common in previews or without a service worker).'}
+                            </p>
+                        </div>
+                        <button onclick="closeFullscreenModal()" class="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-sm font-bold cursor-pointer">Close</button>
+                    </div>
+
+                    <div class="space-y-4 text-sm text-slate-200">
+                        <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+                            <div class="font-bold text-white">1. Launch in App Window (No Address Bar)</div>
+                            <p class="text-xs text-slate-400">Run this in Command Prompt / PowerShell (Windows) or Terminal (macOS) for your projector:</p>
+                            <div class="p-3 rounded-xl bg-black/70 font-mono text-xs text-sky-300 break-all">${isFile ? winCmd : 'chrome --app="YOUR_URL_HERE"'}</div>
+                            <button onclick="copyTextValue('${(isFile ? winCmd : 'chrome --app=&quot;YOUR_URL_HERE&quot;').replace(/'/g, "\\'")}')" class="px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-xs font-bold cursor-pointer">
+                                Copy Windows Command
+                            </button>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+                            <div class="font-bold text-white">2. macOS Chrome App Mode</div>
+                            <div class="p-3 rounded-xl bg-black/70 font-mono text-xs text-emerald-300 break-all">${macCmd}</div>
+                            <button onclick="copyTextValue('${macCmd.replace(/'/g, "\\'")}')" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer">
+                                Copy macOS Command
+                            </button>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-slate-300 space-y-1">
+                            <div class="font-bold text-white">3. Hosted PWA Install</div>
+                            <p>If hosted over HTTPS (like GitHub Pages or a local server), click <strong>⋯</strong> in Edge/Chrome → <strong>Apps</strong> → <strong>Install this site as an app</strong>.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function copyTextValue(text) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Copied to clipboard');
+            } catch (_) {
+                showToast('Unable to copy');
+            }
+            document.body.removeChild(temp);
+        }
+
+        function parseGithubRepoInput(input) {
+            const raw = (input || '').trim();
+            if (!raw) return null;
+            if (raw.includes('iptv-org.github.io')) {
+                return { owner: 'iptv-org', repo: 'iptv' };
+            }
+            const cleaned = raw
+                .replace(/^https?:\/\/(www\.)?github\.com\//i, '')
+                .replace(/\.git$/i, '')
+                .replace(/\/+$/, '');
+            const parts = cleaned.split('/').filter(Boolean);
+            if (parts.length < 2) return null;
+            return { owner: parts[0], repo: parts[1] };
+        }
+
+        function parseM3uPlaylist(m3uText, limit = 12, query = '') {
+            const lines = m3uText.split(/\r?\n/);
+            const channels = [];
+            const normalizedQuery = (query || '').trim().toLowerCase();
+            let currentName = null;
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                if (line.startsWith('#EXTINF:')) {
+                    const commaIdx = line.lastIndexOf(',');
+                    currentName = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : 'IPTV Channel';
+                } else if (!line.startsWith('#') && currentName) {
+                    const matches = !normalizedQuery ||
+                        currentName.toLowerCase().includes(normalizedQuery) ||
+                        line.toLowerCase().includes(normalizedQuery);
+                    if (matches) {
+                        channels.push({
+                            id: `iptv-${channels.length + 1}`,
+                            num: String(200 + channels.length + 1),
+                            name: currentName,
+                            show: 'iptv-org Playlist Stream',
+                            live: true,
+                            viewers: 'IPTV',
+                            color: 'bg-indigo-600',
+                            streamUrl: line
+                        });
+                    }
+                    currentName = null;
+                    if (channels.length >= limit) break;
+                }
+            }
+            return channels;
+        }
+
+        function resolveIptvOrgPlaylistUrl(playlistFile, query = '') {
+            const trimmed = (playlistFile || '').trim();
+            const q = (query || '').trim().toLowerCase();
+            if (trimmed) {
+                return `https://iptv-org.github.io/iptv/${trimmed.replace(/^\/+/, '')}`;
+            }
+            if (/^[a-z]{2}$/.test(q)) {
+                return `https://iptv-org.github.io/iptv/countries/${q}.m3u`;
+            }
+            if (['comedy', 'news', 'sports', 'movies', 'music', 'kids', 'animation', 'documentary'].includes(q)) {
+                return `https://iptv-org.github.io/iptv/categories/${q}.m3u`;
+            }
+            return 'https://iptv-org.github.io/iptv/index.m3u';
+        }
+
+        async function importIptvOrgPlaylist(playlistFile = 'index.m3u') {
+            const searchInput = document.getElementById('iptv-search-input');
+            const query = searchInput ? searchInput.value.trim() : '';
+            const url = resolveIptvOrgPlaylistUrl(playlistFile, query);
+            showToast(`Loading ${query ? `"${query}" from ` : ''}${url.split('/').pop()}...`);
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const text = await res.text();
+                const imported = parseM3uPlaylist(text, 20, query);
+                if (!imported.length) throw new Error('No matching streams found in playlist');
+
+                // Remove previously imported iptv-org entries before adding new ones
+                for (let i = LIVE_CHANNELS.length - 1; i >= 0; i--) {
+                    if (LIVE_CHANNELS[i].id && LIVE_CHANNELS[i].id.startsWith('iptv-')) {
+                        LIVE_CHANNELS.splice(i, 1);
+                    }
+                }
+                LIVE_CHANNELS.push(...imported);
+                showToast(`Imported ${imported.length} channel${imported.length === 1 ? '' : 's'}`);
+                closeFullscreenModal();
+                switchTab('live');
+            } catch (err) {
+                showToast(`Playlist fetch blocked/failed (${err.message})`);
+            }
+        }
+
+        function openGithubBridgeModal() {
+            const modal = document.getElementById('fullscreen-modal');
+            state.modalOpen = true;
+            destroyHlsPlayer();
+
+            const repo = state.githubProject;
+            const pagesHref = (repo && repo.pages_url) || (repo && repo.has_pages ? `https://${repo.owner.login}.github.io/${repo.name}/` : '');
+            modal.innerHTML = `
+                <div class="max-w-2xl mx-auto my-10 p-6 sm:p-8 rounded-3xl bg-slate-900 border border-white/15 space-y-6 shadow-2xl">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded bg-white/15 text-[10px] font-black uppercase">GitHub Bridge</span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">Connect a GitHub Project</h2>
+                            <p class="text-sm text-slate-300 mt-1">Enter <code class="text-sky-300">owner/repo</code> or a GitHub URL to inspect metadata and open its Pages/repo view.</p>
+                        </div>
+                        <button onclick="closeFullscreenModal()" class="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-sm font-bold cursor-pointer">Close</button>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <input id="github-repo-input" type="text" value="${state.settings.githubRepo || ''}" placeholder="e.g. iptv-org/iptv or https://iptv-org.github.io/"
+                               class="flex-1 px-4 py-3 rounded-2xl bg-black/60 border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-400">
+                        <button onclick="connectGithubRepo()" class="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-sm font-extrabold text-white cursor-pointer">
+                            Connect
+                        </button>
+                    </div>
+
+                    <div id="github-repo-result" class="rounded-2xl bg-white/5 border border-white/10 p-5 text-sm text-slate-300">
+                        ${repo ? `
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="font-black text-lg text-white">${repo.full_name}</div>
+                                    <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">★ ${repo.stargazers_count}</span>
+                                </div>
+                                <p class="text-xs text-slate-300 leading-relaxed">${repo.description || 'No description provided.'}</p>
+                                <div class="flex flex-wrap gap-2 pt-2">
+                                    <a href="${repo.html_url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full bg-white text-slate-950 text-xs font-extrabold">Open on GitHub</a>
+                                    ${pagesHref ? `<a href="${pagesHref}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full bg-emerald-500 text-slate-950 text-xs font-extrabold">Launch GitHub Pages</a>` : ''}
+                                </div>
+                                <div class="pt-3 border-t border-white/10 space-y-2">
+                                    <div class="text-xs font-bold text-white">Import iptv-org Playlists into Live TV</div>
+                                    <div class="flex flex-col sm:flex-row gap-2">
+                                        <input id="iptv-search-input" type="text" placeholder="Search channel, country (us, jp), or category (comedy, news)..."
+                                               class="flex-1 px-3.5 py-2 rounded-xl bg-black/60 border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400">
+                                        <button onclick="importIptvOrgPlaylist('')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+                                            Search & Import
+                                        </button>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2">
+                                        <button onclick="importIptvOrgPlaylist('index.m3u')" class="px-3.5 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">Import index.m3u</button>
+                                        <button onclick="importIptvOrgPlaylist('countries/us.m3u')" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer">Import US (us.m3u)</button>
+                                        <button onclick="importIptvOrgPlaylist('categories/comedy.m3u')" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer">Import Comedy</button>
+                                    </div>
+                                </div>
+                            </div>
+                        ` : `No repository connected yet. Paste a repo you know and hit <strong>Connect</strong>.`}
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        async function connectGithubRepo() {
+            const inputEl = document.getElementById('github-repo-input');
+            const resultEl = document.getElementById('github-repo-result');
+            const parsed = parseGithubRepoInput(inputEl ? inputEl.value : '');
+            if (!parsed) {
+                showToast('Enter a valid owner/repo or GitHub URL');
+                return;
+            }
+            state.settings.githubRepo = `${parsed.owner}/${parsed.repo}`;
+            if (resultEl) resultEl.innerHTML = `<span class="text-sky-300 font-mono text-xs">Fetching ${state.settings.githubRepo}...</span>`;
+
+            try {
+                const res = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`);
+                if (!res.ok) throw new Error('Repo not found or rate limited');
+                const data = await res.json();
+                state.githubProject = data;
+                showToast(`Connected ${data.full_name}`);
+                openGithubBridgeModal();
+            } catch (err) {
+                if (resultEl) {
+                    resultEl.innerHTML = `<span class="text-rose-400 text-xs font-semibold">${err.message}. You can still bookmark <code>${state.settings.githubRepo}</code>.</span>`;
+                }
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            state.deferredInstallPrompt = e;
+            const btn = document.getElementById('install-app-btn');
+            if (btn) btn.classList.remove('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            state.deferredInstallPrompt = null;
+            const btn = document.getElementById('install-app-btn');
+            if (btn) btn.classList.add('hidden');
+            showToast('AetherTV installed!');
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowUp') { e.preventDefault(); moveFocus(-1, 0); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); moveFocus(1, 0); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); moveFocus(0, -1); }
+            else if (e.key === 'ArrowRight') { e.preventDefault(); moveFocus(0, 1); }
+            else if (e.key === 'Enter' && !state.modalOpen && document.activeElement === document.body) { e.preventDefault(); activateFocused(); }
+            else if (e.key === 'Escape' || e.key === 'Backspace') { closeFullscreenModal(); }
+            else if (e.key.toLowerCase() === 'r') { toggleRemote(); }
+        });
+
+        updateClock();
+        initPwaManifest();
+        setInterval(updateClock, 15000);
+        state.heroInterval = setInterval(() => {
+            if (state.activeTab === 'home' && !state.modalOpen) {
+                state.heroIndex = (state.heroIndex + 1) % HERO_ITEMS.length;
+                renderContent();
+            }
+        }, 12000);
+        renderContent();
+    </script>
+</body>
+</html>
